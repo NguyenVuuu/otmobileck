@@ -11,7 +11,11 @@ import { fetchProductsAsync } from "../store/productSlice";
 import { Product } from "../types";
 import ProductItem from "./ProductItem";
 
-const ProductList: React.FC = () => {
+interface ProductListProps {
+  searchText?: string;
+}
+
+const ProductList: React.FC<ProductListProps> = ({ searchText = "" }) => {
   const dispatch = useAppDispatch();
   const { products, loading, error } = useAppSelector(
     (state) => state.products
@@ -22,9 +26,16 @@ const ProductList: React.FC = () => {
     dispatch(fetchProductsAsync());
   }, [dispatch]);
 
-  const sortedProducts = useMemo(() => {
-    return [...products].sort((a, b) => Number(b.id) - Number(a.id));
-  }, [products]);
+  const filteredProducts = useMemo(() => {
+    const sorted = [...products].sort((a, b) => Number(b.id) - Number(a.id));
+    if (!searchText.trim()) {
+      return sorted;
+    }
+    const searchLower = searchText.toLowerCase().trim();
+    return sorted.filter((product) =>
+      product.name.toLowerCase().includes(searchLower)
+    );
+  }, [products, searchText]);
 
   const renderItem = ({ item }: { item: Product }) => (
     <ProductItem product={item} />
@@ -57,10 +68,18 @@ const ProductList: React.FC = () => {
     );
   }
 
+  if (filteredProducts.length === 0 && searchText.trim()) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.emptyText}>Không tìm thấy "{searchText}"</Text>
+      </View>
+    );
+  }
+
   return (
     <FlatList
       ref={flatListRef}
-      data={sortedProducts}
+      data={filteredProducts}
       renderItem={renderItem}
       keyExtractor={keyExtractor}
       contentContainerStyle={styles.listContent}
